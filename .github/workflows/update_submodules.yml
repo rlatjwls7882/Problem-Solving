@@ -11,27 +11,25 @@ on:
 
 permissions:
   contents: write
-  
+
+concurrency:
+  group: update-submodules-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    
-    - uses: actions/checkout@v4
-      with:
-        persist-credentials: false
-        fetch-depth: 0 
-        
-    - name: Submodule update
-      continue-on-error: true
-      run: |
-        git submodule init
-        git submodule update --remote --merge
-        git config --global user.email "rlatjwls7882@gmail.com"
-        git config --global user.name "rlatjwls7882"
-        git commit -m "update submodule" -a
-      
-    - name: Push changes
-      uses: ad-m/github-push-action@master
-      with:
-        branch: ${{ github.ref }}
+      - uses: actions/checkout@v6
+      - name: Update submodules and publish changed revisions
+        run: |
+          git submodule update --init --remote --checkout --jobs 4
+          git add -u
+          if git diff --cached --quiet; then
+            echo "All submodules are up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update submodule revisions"
+          git push origin "HEAD:$GITHUB_REF"
